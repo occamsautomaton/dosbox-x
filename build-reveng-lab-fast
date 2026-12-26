@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "${script_dir}"
+
+jobs="${DOSBOX_X_BUILD_JOBS:-$(nproc)}"
+
+if [[ ! -f Makefile || ! -f config.status ]]; then
+    echo "error: the build is not configured" >&2
+    echo "run ./build-reveng-lab first, or rerun configure with your baseline options" >&2
+    exit 2
+fi
+
+if [[ ! -f config.h ]] || ! grep -q '^#define C_DEBUG 1$' config.h; then
+    echo "error: config.h does not describe a debug build" >&2
+    exit 2
+fi
+
+if ! grep -q '^#define C_HEAVY_DEBUG 1$' config.h; then
+    echo "error: config.h does not describe a heavy-debug build" >&2
+    exit 2
+fi
+
+if ! grep -q '^#define C_REMOTEDEBUG 1$' config.h; then
+    echo "error: config.h does not describe a remote-debug build" >&2
+    exit 2
+fi
+
+echo "Rapid-building DOSBox-X with existing configure state"
+make -j"${jobs}" "$@"
